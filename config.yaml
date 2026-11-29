@@ -7,7 +7,11 @@ ollama:
   # llama-server both speak this same protocol) -- same pipeline, same
   # everything else, just talks to a different server. All endpoints below
   # must be running the same backend type (don't mix backends in one list).
-  backend: "ollama"   # "ollama" | "vllm" | "llamacpp"
+  backend: "ollama"   # "ollama" | "vllm" | "llamacpp" | "openai"
+  # backend "openai": an OpenAI-compatible gateway in front of Ollama, e.g. LiteLLM.
+  # Endpoint host WITHOUT /v1 (http://aigw.home.janwiebe.eu); key from AUTOFIX_API_KEY
+  # (preferred) or:
+  # api_key: ""
 
   endpoints:
     - host: "http://127.0.0.1:11434"

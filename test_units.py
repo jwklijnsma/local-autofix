@@ -398,7 +398,7 @@ def test_verifier_accepts_multi_document_yaml(monkeypatch, tmp_path):
 # --------------------------------------------------------------------------- orchestrator
 
 def test_build_client_validates_backend():
-    cfg = {"ollama": {"endpoints": [{"host": "http://h:1"}], "model": "m", "backend": "openai"}}
+    cfg = {"ollama": {"endpoints": [{"host": "http://h:1"}], "model": "m", "backend": "tgi"}}
     with pytest.raises(ValueError, match="backend"):
         orchestrator.build_client(cfg)
     cfg["ollama"]["backend"] = "llamacpp"

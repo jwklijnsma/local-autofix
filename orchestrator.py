@@ -36,6 +36,7 @@ import argparse
 import difflib
 import json
 import logging
+import os
 import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
@@ -66,8 +67,9 @@ def build_client(cfg: dict) -> OllamaClient:
     oc = cfg["ollama"]
     endpoints = [OllamaEndpoint(host=e["host"], name=e.get("name", "")) for e in oc["endpoints"]]
     backend = oc.get("backend", "ollama")
-    if backend not in ("ollama", "vllm", "llamacpp"):
-        raise ValueError(f"ollama.backend must be 'ollama', 'vllm', or 'llamacpp', got: {backend!r}")
+    if backend not in ("ollama", "vllm", "llamacpp", "openai"):
+        raise ValueError(f"ollama.backend must be 'ollama', 'vllm', 'llamacpp' or 'openai', "
+                         f"got: {backend!r}")
     client_cfg = OllamaClientConfig(
         endpoints=endpoints,
         model=oc["model"],
@@ -82,6 +84,7 @@ def build_client(cfg: dict) -> OllamaClient:
         num_gpu=oc.get("num_gpu"),
         num_thread=oc.get("num_thread"),
         backend=backend,
+        api_key=os.environ.get("AUTOFIX_API_KEY") or oc.get("api_key", ""),
     )
     return OllamaClient(client_cfg)
 
