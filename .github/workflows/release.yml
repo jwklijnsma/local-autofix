@@ -35,7 +35,7 @@ permissions:
 
 jobs:
   plan:
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON('["self-hosted","projects"]') }}
     outputs:
       skip: ${{ steps.next.outputs.skip }}
       sha: ${{ steps.next.outputs.sha }}
@@ -101,7 +101,7 @@ jobs:
   checks:
     needs: plan
     if: needs.plan.outputs.skip != 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON('["self-hosted","projects"]') }}
     permissions:
       contents: read
       checks: read
@@ -126,7 +126,7 @@ jobs:
   github:
     needs: [plan, checks]
     if: needs.plan.outputs.skip != 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON('["self-hosted","projects"]') }}
     permissions:
       contents: write
     env:
