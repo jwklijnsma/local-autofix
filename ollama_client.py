@@ -85,8 +85,13 @@ class OllamaClientConfig:
     num_thread: Optional[int] = None
     # Which server API to speak. "ollama" = Ollama's native /api/chat.
     # "vllm" = vLLM's OpenAI-compatible /v1/chat/completions endpoint.
+    # "openai" = any OpenAI-compatible gateway in front of Ollama (e.g. LiteLLM):
+    #   /v1/chat/completions with api_key as Bearer token; num_ctx is sent along
+    #   (LiteLLM's ollama_chat provider passes it on to Ollama).
     # Endpoints must all be running the same backend type.
     backend: str = "ollama"
+    # Bearer token (gateway key, or an Ollama behind an auth proxy). Env: AUTOFIX_API_KEY.
+    api_key: str = ""
 
 
 # --------------------------------------------------------------------------- #
@@ -305,7 +310,8 @@ class OllamaClient:
 
         def _do_request():
             try:
-                result["response"] = requests.post(url, json=payload, timeout=self.cfg.request_timeout)
+                result["response"] = requests.post(url, json=payload, timeout=self.cfg.request_timeout,
+                                                   **self._auth())
             except Exception as e:  # noqa: BLE001 -- re-raised on the calling thread below
                 result["error"] = e
             finally:
@@ -328,12 +334,18 @@ class OllamaClient:
         logger.info("Response from %s in %.1fs", endpoint_name, elapsed)
         return result["response"]
 
+    def _auth(self) -> dict[str, Any]:
+        """Extra requests kwargs: the Bearer token, only when one is configured."""
+        if not self.cfg.api_key:
+            return {}
+        return {"headers": {"Authorization": f"Bearer {self.cfg.api_key}"}}
+
     def _build_request(
         self, endpoint: OllamaEndpoint, model: str, messages: list[dict[str, str]],
         temperature: float, num_ctx: int, json_mode: bool,
     ) -> tuple[str, dict]:
         """Builds the (url, payload) for this backend's actual wire format."""
-        if self.cfg.backend in ("vllm", "llamacpp"):
+        if self.cfg.backend in ("vllm", "llamacpp", "openai"):
             # Both vLLM and llama.cpp's server (llama-server) expose the
             # same OpenAI-compatible /v1/chat/completions API, so they
             # share this code path -- only the URL and log wording differ.
@@ -350,6 +362,9 @@ class OllamaClient:
             }
             if json_mode:
                 payload["response_format"] = {"type": "json_object"}
+            if self.cfg.backend == "openai":
+                # A gateway in front of Ollama (LiteLLM) passes the context size on
+                payload["num_ctx"] = num_ctx
             if self.cfg.num_gpu is not None or self.cfg.num_thread is not None:
                 logger.warning(
                     "num_gpu/num_thread are ignored with backend=%s -- GPU/thread "
@@ -379,7 +394,7 @@ class OllamaClient:
     @staticmethod
     def _extract_content(backend: str, data: dict) -> str:
         """Pulls the assistant's text out of this backend's response shape."""
-        if backend in ("vllm", "llamacpp"):
+        if backend in ("vllm", "llamacpp", "openai"):
             # OpenAI-compatible shape: {"choices": [{"message": {"content": "..."}}]}
             choices = data.get("choices") or []
             if not choices:
@@ -428,7 +443,8 @@ class OllamaClient:
                 if heartbeat_interval > 0:
                     resp = self._post_with_heartbeat(url, payload, endpoint.name, heartbeat_interval)
                 else:
-                    resp = requests.post(url, json=payload, timeout=self.cfg.request_timeout)
+                    resp = requests.post(url, json=payload, timeout=self.cfg.request_timeout,
+                                         **self._auth())
                 if resp.status_code >= 500:
                     raise RuntimeError(f"{endpoint.name} returned {resp.status_code}: {resp.text[:300]}")
                 resp.raise_for_status()
