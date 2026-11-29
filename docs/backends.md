@@ -59,3 +59,26 @@ for the same underlying engine.
 
 `test_vllm_backend.py` covers the URL/payload/response-parsing for both,
 and confirms the default Ollama backend is unaffected.
+
+## OpenAI-compatible gateway (LiteLLM)
+
+`backend: "openai"` talks to any OpenAI-compatible gateway in front of Ollama, such as
+[LiteLLM](https://docs.litellm.ai/): the same `/v1/chat/completions` path as vLLM, plus a
+Bearer key and `num_ctx` (LiteLLM's `ollama_chat` provider hands it to Ollama).
+
+```yaml
+ollama:
+  backend: "openai"
+  endpoints:
+    - host: "https://aigw.example.org"     # without /v1
+      name: "gateway"
+  model: "qwen3-coder:30b"                 # the gateway's model name
+```
+
+```bash
+export AUTOFIX_API_KEY=sk-...              # or ollama.api_key in config.yaml
+```
+
+One gateway endpoint is enough: the gateway itself spreads requests over the Ollama servers
+behind it and fails over between them. Use `--workers N` for parallel files as usual.
+
