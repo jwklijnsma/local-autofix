@@ -87,3 +87,34 @@ ollama:
   # GPU placement via its own server startup flags like
   # --tensor-parallel-size, not per-request, so these are ignored and
   # logged as a warning if set with backend: "vllm".)
+
+# --------------------------------------------------------------------------- #
+# prfix -- fix open GitHub PRs / GitLab MRs with the local LLM (python prfix.py)
+# --------------------------------------------------------------------------- #
+prfix:
+  # Only PRs/MRs carrying this label are touched. Set to "" to handle every open PR.
+  trigger_label: "autofix"
+  # false (default): post the verified diff as a PR comment, change nothing.
+  # true: commit the verified fixes as "[prfix]" and push them to the PR branch.
+  push: false
+  comment: true            # one summary comment per PR, updated in place
+  lint: true               # also run ruff/bandit/yamllint on the changed files
+  include_risky: false     # same meaning as orchestrator.py --include-risky
+  skip_forks: false        # fork PRs can't be pushed to; they get a diff comment instead
+  interval_seconds: 300    # daemon poll interval
+  ci_log_tail_lines: 200   # how much of each failing job log is read
+  work_dir: "./_prfix"
+  state_file: "./prfix_state.json"
+  git_author_name: "prfix"
+  git_author_email: "prfix@localhost"
+  forges:
+    - type: github
+      token_env: GITHUB_TOKEN          # fine-grained PAT: contents rw, pull requests rw, actions r, checks r
+      # api_url: https://github.example.com/api/v3   # GitHub Enterprise
+      repos:
+        - jwklijnsma/local-autofix
+    - type: gitlab
+      url: https://gitlab.com
+      token_env: GITLAB_TOKEN          # project/group token: api + write_repository
+      projects:
+        - group/project

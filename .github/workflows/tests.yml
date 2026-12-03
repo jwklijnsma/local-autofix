@@ -22,4 +22,4 @@ jobs:
       - run: pip install requests PyYAML Jinja2 ruff bandit yamllint pytest pytest-cov
       - run: >-
           python -m pytest -q
-          --cov=ollama_client --cov=orchestrator --cov=pipeline --cov-report=term-missing
+          --cov=ollama_client --cov=orchestrator --cov=prfix --cov=pipeline --cov-report=term-missing
