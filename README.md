@@ -34,6 +34,21 @@ RepoScanner ─▶ static_analysis (ruff/bandit/yamllint/ansible-lint)
            ─▶ write back — only if --apply, and only if Verifier accepted it
 ```
 
+## Fixing open PRs / MRs (prfix)
+
+`prfix.py` runs the same pipeline against **open GitHub PRs and GitLab MRs** labelled
+`autofix`: it reads failing CI logs, open review comments and linter findings for the files the
+PR changes, fixes them with the local LLM, verifies, and pushes a `[prfix]` commit (or, with
+`push: false` — the default — posts the verified diff as a comment).
+
+```bash
+export GITHUB_TOKEN=… GITLAB_TOKEN=…        # see prfix section in config.yaml
+python prfix.py pr --forge github --repo jwklijnsma/fixplan --number 12
+python prfix.py daemon --push
+```
+
+Full docs: [docs/prfix.md](docs/prfix.md).
+
 ## Files
 
 | File | Role |

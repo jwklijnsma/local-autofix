@@ -15,6 +15,10 @@ flowchart LR
 
 <div class="grid cards" markdown>
 
+-   :material-source-pull: **[Fix PRs and MRs](prfix.md)**
+
+    `prfix.py daemon` — fixes failing CI and review comments on labelled PRs with your local LLM.
+
 -   :material-rocket-launch: **[Quick start](quickstart.md)**
 
     `pip install -r requirements.txt`, point `config.yaml` at Ollama, dry run.

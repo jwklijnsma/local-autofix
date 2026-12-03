@@ -28,6 +28,7 @@ nav = [
     { "Auto-fixable or not" = "auto-fixable.md" },
     { "Several Ollama servers" = "multi-server.md" },
     { "Ansible Jinja2 templates" = "jinja.md" },
+    { "Fixing PRs and MRs (prfix)" = "prfix.md" },
   ] },
   { "Troubleshooting" = "troubleshooting.md" },
   { "Reference" = [
