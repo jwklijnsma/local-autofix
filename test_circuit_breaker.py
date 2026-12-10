@@ -36,7 +36,7 @@ def test_breaker_routes_around_broken_endpoint():
     hits = {"gpu0": 0, "gpu1": 0}
 
     def fake_post(url, json=None, timeout=None):
-        if "10.0.3.24" in url:
+        if "192.168.1.24" in url:
             hits["gpu1"] += 1
             raise requests.exceptions.ConnectionError("gpu1 is broken")
         hits["gpu0"] += 1
@@ -44,8 +44,8 @@ def test_breaker_routes_around_broken_endpoint():
 
     cfg = OllamaClientConfig(
         endpoints=[
-            OllamaEndpoint("http://10.0.3.140:11434", "gpu0"),
-            OllamaEndpoint("http://10.0.3.24:11434", "gpu1"),
+            OllamaEndpoint("http://192.168.1.140:11434", "gpu0"),
+            OllamaEndpoint("http://192.168.1.24:11434", "gpu1"),
         ],
         max_retries=1,
         circuit_breaker_failure_threshold=2,
@@ -69,14 +69,14 @@ def test_breaker_recovers_after_cooldown():
     state = {"gpu1_broken": True}
 
     def fake_post(url, json=None, timeout=None):
-        if "10.0.3.24" in url and state["gpu1_broken"]:
+        if "192.168.1.24" in url and state["gpu1_broken"]:
             raise requests.exceptions.ConnectionError("gpu1 down")
         return FakeResp({"message": {"content": "ok"}})
 
     cfg = OllamaClientConfig(
         endpoints=[
-            OllamaEndpoint("http://10.0.3.140:11434", "gpu0"),
-            OllamaEndpoint("http://10.0.3.24:11434", "gpu1"),
+            OllamaEndpoint("http://192.168.1.140:11434", "gpu0"),
+            OllamaEndpoint("http://192.168.1.24:11434", "gpu1"),
         ],
         max_retries=1,
         circuit_breaker_failure_threshold=2,
@@ -97,7 +97,7 @@ def test_breaker_recovers_after_cooldown():
         hits_after = {"gpu1": 0}
 
         def counting_post(url, **kw):
-            if "10.0.3.24" in url:
+            if "192.168.1.24" in url:
                 hits_after["gpu1"] += 1
             return fake_post(url, **kw)
 
