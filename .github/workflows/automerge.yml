@@ -32,7 +32,7 @@ jobs:
       && github.event.pull_request.head.repo.full_name == github.repository
       && !github.event.pull_request.draft
       && !contains(github.event.pull_request.labels.*.name, 'no-automerge')
-    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON('["self-hosted","projects"]') }}
+    runs-on: ubuntu-latest   # API calls only; on the self-hosted runner it blocked the checks it waits for
     timeout-minutes: 60
     permissions:
       contents: write        # merge, delete the branch
@@ -80,7 +80,7 @@ jobs:
           sleep 60   # give the other workflows time to register their checks
           for _ in $(seq 1 110); do
             runs=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" \
-                     --jq "[.check_runs[] | select(.name != \"$SELF\")]")
+                     --jq "[.check_runs[] | select(.name != \"$SELF\")] | group_by(.name) | map(max_by(.id))")
             total=$(jq length <<< "$runs")
             pending=$(jq '[.[] | select(.status != "completed")] | length' <<< "$runs")
             failed=$(jq -r '[.[] | select(.status == "completed" and (.conclusion | IN("success","skipped","neutral") | not)) | .name] | join(", ")' <<< "$runs")
