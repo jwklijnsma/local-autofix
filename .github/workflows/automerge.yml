@@ -2,9 +2,9 @@ name: automerge
 
 # Merges dependency PRs from Renovate and Dependabot on their own once every other
 # check on the PR has passed. Only patch and minor updates (for 0.x versions: only
-# patch updates); majors stay open for a person to review. Renovate PRs are also
-# recognised by their renovate/ branch, since renovate.yml opens them with a
-# personal token (so not as renovate[bot]).
+# patch updates); majors stay open for a person to review. Renovate PRs come from
+# the Mend Renovate GitHub App (renovate[bot]); their renovate/ branch is
+# matched as well.
 #
 # Opt out for one PR: add the label "no-automerge", or mark it as a draft.
 #
