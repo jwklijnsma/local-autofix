@@ -36,6 +36,7 @@ permissions:
 jobs:
   plan:
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON('["self-hosted","projects"]') }}
+    timeout-minutes: 120
     outputs:
       skip: ${{ steps.next.outputs.skip }}
       sha: ${{ steps.next.outputs.sha }}
@@ -48,7 +49,7 @@ jobs:
           echo "::error::Releases are cut from main; you started this on ${GITHUB_REF_NAME}. (Dry runs may use any branch.)"
           exit 1
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The branch tip when the job starts, not when the run was queued: runs can
           # wait for each other (concurrency), and an earlier one may have released.
@@ -102,6 +103,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.skip != 'true'
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON('["self-hosted","projects"]') }}
+    timeout-minutes: 120
     permissions:
       contents: read
       checks: read
@@ -127,6 +129,7 @@ jobs:
     needs: [plan, checks]
     if: needs.plan.outputs.skip != 'true'
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON('["self-hosted","projects"]') }}
+    timeout-minutes: 120
     permissions:
       contents: write
     env:
