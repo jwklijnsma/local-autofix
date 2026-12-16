@@ -21,6 +21,7 @@ jobs:
   reviewdog:
     name: reviewdog
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON('["self-hosted","projects"]') }}
+    timeout-minutes: 60
     env:
       REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       RD_REPORTER: ${{ github.event_name == 'pull_request' && 'github-pr-review' || 'github-check' }}
@@ -30,25 +31,25 @@ jobs:
 
       - uses: reviewdog/action-setup@d8a7baabd7f3e8544ee4dbde3ee41d0011c3a93f # v1.5.0
         with:
-          reviewdog_version: latest
+          reviewdog_version: v0.21.3
 
       - name: actionlint
         run: |
-          bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12 /tmp
+          bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/914e7df21a07ef503a81201c76d2b11c789d3fca/scripts/download-actionlint.bash) 1.7.12 /tmp
           /tmp/actionlint -oneline > /tmp/actionlint.txt || true
           reviewdog -name=actionlint -efm='%f:%l:%c: %m' \
             -reporter="$RD_REPORTER" -filter-mode="$RD_FILTER" -level=warning < /tmp/actionlint.txt
 
       - name: ruff
         run: |
-          pipx install ruff
+          pipx install ruff==0.17.7
           ruff check --output-format=rdjson --exit-zero . > /tmp/ruff.json
           reviewdog -name=ruff -f=rdjson \
             -reporter="$RD_REPORTER" -filter-mode="$RD_FILTER" -level=warning < /tmp/ruff.json
 
       - name: yamllint
         run: |
-          pipx install yamllint
+          pipx install yamllint==1.38.0
           yamllint -f parsable -d "{extends: relaxed, ignore: '**/templates/**', rules: {line-length: disable}}" . > /tmp/yamllint.txt || true
           reviewdog -name=yamllint -efm='%f:%l:%c: %m' \
             -reporter="$RD_REPORTER" -filter-mode="$RD_FILTER" -level=warning < /tmp/yamllint.txt
