@@ -1,32 +1,37 @@
 # Opens a tracking issue for every pull request and closes it when the PR is merged or closed.
-# pull_request_target gives Renovate, Dependabot and fork PRs a token that may write issues.
-# It is safe here: nothing is checked out and PR text is only passed as data.
+# Runs on pull_request, because GitHub blocks pull_request_target on public repositories by default.
+# Dependabot and fork PRs get a read-only token on pull_request, so the event run is skipped for
+# them and the hourly run picks them up. Nothing is checked out and PR text is only passed as data.
 name: pr-issue
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, closed]
   schedule:
-    - cron: "23 5 * * 1" # catches merges done by other workflows, which trigger no event
+    - cron: "23 * * * *" # catches Dependabot and fork PRs, and merges done by other workflows
   workflow_dispatch:
 
 permissions:
   issues: write
   pull-requests: read
 
+concurrency:
+  group: pr-issue
+  cancel-in-progress: false
+
 jobs:
   sync:
-    if: github.event_name != 'pull_request_target' || github.event.repository.has_issues
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.repository.has_issues &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]')
     runs-on: ubuntu-latest
     steps:
       - name: Sync tracking issues
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          ACTION: ${{ github.event.action }}
-          NUMBER: ${{ github.event.pull_request.number }}
-          TITLE: ${{ github.event.pull_request.title }}
-          AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
           set -euo pipefail
           [ "$(gh api "repos/$GH_REPO" --jq .has_issues)" = true ] || exit 0
@@ -37,15 +42,19 @@ jobs:
               --jq '.[] | select(.pull_request == null) | [.number, .state, ((.body // "") | capture("<!-- pr-issue:(?<n>[0-9]+) -->").n)] | @tsv'
           }
 
-          if [ "$ACTION" = opened ] || [ "$ACTION" = reopened ]; then
-            issue=$(list | awk -v n="$NUMBER" '$3 == n { print $1; exit }')
-            if [ -z "$issue" ]; then
-              body=$(printf 'Tracks pull request #%s by `%s`.\n\n<!-- pr-issue:%s -->' "$NUMBER" "$AUTHOR" "$NUMBER")
-              gh issue create --title "PR #$NUMBER: $TITLE" --label pr-tracking --body "$body"
-            else
-              gh issue reopen "$issue"
-            fi
-          fi
+          # Make sure every open pull request has an open tracking issue.
+          issues=$(list)
+          gh api --paginate "repos/$GH_REPO/pulls?state=open&per_page=100" \
+            --jq '.[] | [.number, .user.login, .title] | @tsv' |
+            while IFS=$'\t' read -r number author title; do
+              found=$(printf '%s\n' "$issues" | awk -v n="$number" '$3 == n { print $1, $2; exit }')
+              if [ -z "$found" ]; then
+                body=$(printf 'Tracks pull request #%s by `%s`.\n\n<!-- pr-issue:%s -->' "$number" "$author" "$number")
+                gh issue create --title "PR #$number: $title" --label pr-tracking --body "$body"
+              elif [ "${found#* }" = closed ]; then
+                gh issue reopen "${found%% *}"
+              fi
+            done
 
           # Close every open tracking issue whose pull request is no longer open.
           list | while read -r issue state pr; do
